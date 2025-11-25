@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Правила для коллекции пользователей
+    match /users/{userId} {
+      // Чтение разрешено всем аутентифицированным пользователям
+      allow read: if request.auth != null;
+
+      // Создание разрешено при регистрации (пользователь только что создан в Auth)
+      // Проверяем что uid в документе совпадает с uid аутентифицированного пользователя
+      allow create: if request.auth != null
+                    && request.resource.data.uid == request.auth.uid;
+
+      // Обновление и удаление запрещены
+      allow update, delete: if false;
+    }
+
+    // Правила для коллекции неологизмов
+    match /neologisms/{neologismId} {
+      // Чтение разрешено всем аутентифицированным пользователям
+      // ВАЖНО: Разрешаем читать документы, даже если userId пустой (для совместимости)
+      allow read: if request.auth != null;
+
+      // Создание разрешено всем аутентифицированным пользователям
+      // Проверяем что userId заполнен и совпадает с текущим пользователем
+      allow create: if request.auth != null
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.userId != null
+                    && request.resource.data.userId != '';
+
+      // Обновление и удаление разрешено только автору
+      // Проверяем что userId существует и не пустой
+      allow update, delete: if request.auth != null
+                            && resource.data.userId == request.auth.uid
+                            && resource.data.userId != null
+                            && resource.data.userId != '';
+    }
+  }
+}
